@@ -4,7 +4,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -13,6 +14,16 @@ import {
 import { auth, googleProvider } from '../firebase';
 
 const AuthContext = createContext();
+
+const getAuthErrorMessage = (error, fallback) => {
+  if (error?.code === 'auth/invalid-credential') {
+    return 'Email or password is incorrect. If you are new, register first.';
+  }
+  if (error?.code === 'auth/unauthorized-domain') {
+    return 'This site is not authorized for sign-in. Add its domain in Firebase Authentication settings.';
+  }
+  return error?.code?.replace('auth/', '').replace(/-/g, ' ') || fallback;
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -25,6 +36,10 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
+    });
+
+    getRedirectResult(auth).catch((error) => {
+      setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
     });
 
     return () => unsubscribe();
@@ -46,8 +61,7 @@ export function AuthProvider({ children }) {
       notify('Welcome back!');
       return result.user;
     } catch (error) {
-      const message = error.code?.replace('auth/', '').replace(/-/g, ' ') || 'Login failed';
-      setAuthError(message);
+      setAuthError(getAuthErrorMessage(error, 'Login failed'));
       throw error;
     } finally {
       setAuthLoading(false);
@@ -63,8 +77,7 @@ export function AuthProvider({ children }) {
       notify('Account created successfully');
       return result.user;
     } catch (error) {
-      const message = error.code?.replace('auth/', '').replace(/-/g, ' ') || 'Registration failed';
-      setAuthError(message);
+      setAuthError(getAuthErrorMessage(error, 'Registration failed'));
       throw error;
     } finally {
       setAuthLoading(false);
@@ -75,12 +88,9 @@ export function AuthProvider({ children }) {
     setAuthError('');
     setAuthLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      notify('Signed in with Google');
-      return result.user;
+      await signInWithRedirect(auth, googleProvider);
     } catch (error) {
-      const message = error.code?.replace('auth/', '').replace(/-/g, ' ') || 'Google sign in failed';
-      setAuthError(message);
+      setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
       throw error;
     } finally {
       setAuthLoading(false);
@@ -94,8 +104,7 @@ export function AuthProvider({ children }) {
       await sendPasswordResetEmail(auth, email);
       notify('Password reset sent to your email');
     } catch (error) {
-      const message = error.code?.replace('auth/', '').replace(/-/g, ' ') || 'Password reset failed';
-      setAuthError(message);
+      setAuthError(getAuthErrorMessage(error, 'Password reset failed'));
       throw error;
     } finally {
       setAuthLoading(false);

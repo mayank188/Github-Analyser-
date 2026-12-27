@@ -6,6 +6,14 @@ import { useTheme } from '../context/ThemeContext';
 
 const tabStyles = 'text-sm font-semibold px-6 py-3 rounded-full transition-all duration-300';
 
+const runAuthAction = async (action) => {
+  try {
+    await action();
+  } catch (error) {
+    if (!error?.code) throw error;
+  }
+};
+
 export default function AuthPage() {
   const { isDark } = useTheme();
   const {
@@ -52,25 +60,23 @@ export default function AuthPage() {
     return 'Use your email or continue with Google to unlock the full recruiter experience.';
   }, [mode, view]);
 
-  const handleLogin = async (event) => {
+  const handleLogin = (event) => {
     event.preventDefault();
-    await loginWithEmail(email, password, remember);
+    return runAuthAction(() => loginWithEmail(email, password, remember));
   };
 
-  const handleRegister = async (event) => {
+  const handleRegister = (event) => {
     event.preventDefault();
     if (password !== confirmPassword) return;
-    await registerWithEmail(email, password, remember);
+    return runAuthAction(() => registerWithEmail(email, password, remember));
   };
 
-  const handleReset = async (event) => {
+  const handleReset = (event) => {
     event.preventDefault();
-    await resetPassword(email);
+    return runAuthAction(() => resetPassword(email));
   };
 
-  const handleGoogle = async () => {
-    await signInWithGoogle();
-  };
+  const handleGoogle = () => runAuthAction(() => signInWithGoogle());
 
 return (
     <div

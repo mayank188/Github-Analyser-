@@ -8,6 +8,8 @@ import CandidateDashboard from './pages/CandidateDashboard';
 import RecruiterDashboard from './pages/RecruiterDashboard';
 import AuthPage from './pages/AuthPage';
 import Compare from './pages/Compare';
+import GitHubSubmissionCreate from './pages/GitHubSubmissionCreate';
+import GitHubSubmissionPublic from './pages/GitHubSubmissionPublic';
 
 export default function App() {
   return (
@@ -19,6 +21,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<AuthPage />} />
+
+              {/* Candidate */}
               <Route
                 path="/candidate"
                 element={
@@ -35,6 +39,8 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+
+              {/* Recruiter */}
               <Route
                 path="/recruiter"
                 element={
@@ -43,6 +49,21 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/recruiter/submissions/create"
+                element={
+                  <ProtectedRoute>
+                    <GitHubSubmissionCreate />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Public submission */}
+              <Route path="/submit/:formId" element={<GitHubSubmissionPublic />} />
+              <Route path="/submit/:submissionId" element={<GitHubSubmissionPublic />} />
+
+
+              {/* Compare */}
               <Route
                 path="/compare"
                 element={

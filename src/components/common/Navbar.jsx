@@ -14,6 +14,7 @@ export default function Navbar() {
     { to: '/', label: 'Home' },
     { to: '/candidate', label: 'Candidate' },
     { to: '/recruiter', label: 'Recruiter' },
+    { to: '/recruiter/submissions/create', label: 'GitHub Submission' },
     { to: '/compare', label: 'Compare' },
   ];
 
