@@ -391,10 +391,11 @@ return (
                       <button
                         type="button"
                         onClick={handleGoogle}
-                        className="flex w-full items-center justify-center gap-3 rounded-3xl border border-white/10 bg-[#06112d]/90 px-4 py-3 text-sm text-white transition duration-200 hover:bg-[#07203f]"
+                        disabled={authLoading}
+                        className="flex w-full items-center justify-center gap-3 rounded-3xl border border-white/10 bg-[#06112d]/90 px-4 py-3 text-sm text-white transition duration-200 hover:bg-[#07203f] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <span className="text-lg">G</span>
-                        Continue with Google
+                        {authLoading ? 'Opening Google sign-in…' : 'Continue with Google'}
                       </button>
                     </div>
                   )}

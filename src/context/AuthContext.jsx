@@ -4,8 +4,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup,
   signOut as firebaseSignOut,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -22,6 +21,12 @@ const getAuthErrorMessage = (error, fallback) => {
   if (error?.code === 'auth/unauthorized-domain') {
     return 'This site is not authorized for sign-in. Add its domain in Firebase Authentication settings.';
   }
+  if (error?.code === 'auth/popup-closed-by-user') {
+    return 'Google sign-in was cancelled. No account was signed in.';
+  }
+  if (error?.code === 'auth/popup-blocked') {
+    return 'Your browser blocked the Google sign-in popup. Allow pop-ups and try again.';
+  }
   return error?.code?.replace('auth/', '').replace(/-/g, ' ') || fallback;
 };
 
@@ -33,43 +38,19 @@ export function AuthProvider({ children }) {
   const [notification, setNotification] = useState('');
 
   useEffect(() => {
-    let active = true;
-    let unsubscribe;
-
-    const watchAuthState = () => {
-      if (!active) return;
-      unsubscribe = onAuthStateChanged(
-        auth,
-        (currentUser) => {
-          if (!active) return;
-          setUser(currentUser);
-          setAuthReady(true);
-        },
-        (error) => {
-          if (!active) return;
-          setAuthError(getAuthErrorMessage(error, 'Authentication state check failed'));
-          setAuthReady(true);
-        }
-      );
-    };
-
-    const restoreRedirectResult = async () => {
-      try {
-        const result = await getRedirectResult(auth);
-        if (active && result?.user) setUser(result.user);
-      } catch (error) {
-        if (active) setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
-      } finally {
-        watchAuthState();
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (currentUser) => {
+        setUser(currentUser);
+        setAuthReady(true);
+      },
+      (error) => {
+        setAuthError(getAuthErrorMessage(error, 'Authentication state check failed'));
+        setAuthReady(true);
       }
-    };
+    );
 
-    restoreRedirectResult();
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
+    return () => unsubscribe();
   }, []);
 
   const notify = (message) => {
@@ -115,8 +96,10 @@ export function AuthProvider({ children }) {
     setAuthError('');
     setAuthLoading(true);
     try {
-      await setPersistence(auth, browserLocalPersistence);
-      await signInWithRedirect(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      setUser(result.user);
+      notify('Signed in with Google');
+      return result.user;
     } catch (error) {
       setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
       throw error;
