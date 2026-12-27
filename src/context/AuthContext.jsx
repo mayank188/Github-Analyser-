@@ -33,16 +33,43 @@ export function AuthProvider({ children }) {
   const [notification, setNotification] = useState('');
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthReady(true);
-    });
+    let active = true;
+    let unsubscribe;
 
-    getRedirectResult(auth).catch((error) => {
-      setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
-    });
+    const watchAuthState = () => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(
+        auth,
+        (currentUser) => {
+          if (!active) return;
+          setUser(currentUser);
+          setAuthReady(true);
+        },
+        (error) => {
+          if (!active) return;
+          setAuthError(getAuthErrorMessage(error, 'Authentication state check failed'));
+          setAuthReady(true);
+        }
+      );
+    };
 
-    return () => unsubscribe();
+    const restoreRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (active && result?.user) setUser(result.user);
+      } catch (error) {
+        if (active) setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
+      } finally {
+        watchAuthState();
+      }
+    };
+
+    restoreRedirectResult();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const notify = (message) => {
@@ -88,6 +115,7 @@ export function AuthProvider({ children }) {
     setAuthError('');
     setAuthLoading(true);
     try {
+      await setPersistence(auth, browserLocalPersistence);
       await signInWithRedirect(auth, googleProvider);
     } catch (error) {
       setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));

@@ -18,6 +18,7 @@ export default function AuthPage() {
   const { isDark } = useTheme();
   const {
     user,
+    authReady,
     authLoading,
     authError,
     notification,
@@ -44,8 +45,8 @@ export default function AuthPage() {
   const [view, setView] = useState('main');
 
   useEffect(() => {
-    if (user) navigate(from, { replace: true });
-  }, [user, from, navigate]);
+    if (authReady && user) navigate(from, { replace: true });
+  }, [authReady, user, from, navigate]);
 
   useEffect(() => {
     clearError();
