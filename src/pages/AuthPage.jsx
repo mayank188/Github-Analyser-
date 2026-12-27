@@ -30,7 +30,10 @@ export default function AuthPage() {
 
   const location = useLocation();
   const navigate = useNavigate();
-  const from = location.state?.from?.pathname || '/';
+  const requestedPath = location.state?.from?.pathname;
+  const from = requestedPath && requestedPath !== '/' && requestedPath !== '/login'
+    ? requestedPath
+    : '/recruiter';
 
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
