@@ -28,6 +28,15 @@ const getAuthErrorMessage = (error, fallback) => {
   return error?.code?.replace('auth/', '').replace(/-/g, ' ') || fallback;
 };
 
+let redirectResultPromise;
+
+const getInitialRedirectResult = () => {
+  if (!redirectResultPromise) {
+    redirectResultPromise = getRedirectResult(auth);
+  }
+  return redirectResultPromise;
+};
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -38,6 +47,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true;
     let unsubscribe;
+    let redirectUser = null;
 
     const watchAuthState = () => {
       if (!active) return;
@@ -45,7 +55,8 @@ export function AuthProvider({ children }) {
         auth,
         (currentUser) => {
           if (!active) return;
-          setUser(currentUser);
+          setUser(currentUser || redirectUser);
+          redirectUser = null;
           setAuthReady(true);
         },
         (error) => {
@@ -58,8 +69,12 @@ export function AuthProvider({ children }) {
 
     const restoreRedirectResult = async () => {
       try {
-        const result = await getRedirectResult(auth);
-        if (active && result?.user) setUser(result.user);
+        const result = await getInitialRedirectResult();
+        if (active && result?.user) {
+          redirectUser = result.user;
+          setUser(result.user);
+          setAuthReady(true);
+        }
       } catch (error) {
         if (active) setAuthError(getAuthErrorMessage(error, 'Google sign in failed'));
       } finally {
